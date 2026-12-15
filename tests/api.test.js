@@ -119,6 +119,7 @@ test("Q02–06 Q14 Q21 Q22 Q24 independent sessions, retry, restore", async (t) 
     1,
   );
   s = await app("state");
+  await crm("read", { teacher: "anna", revision: s.revision });
   let lesson = s.lessons.find((l) => l.id === "first");
   if (!lesson.ended) {
     await crm("lesson", {
@@ -170,8 +171,23 @@ test("Q02–06 Q14 Q21 Q22 Q24 independent sessions, retry, restore", async (t) 
   await start();
   assert.equal((await crm("state")).packages[0].used, 6);
   assert.equal((await app("mark", payload)).duplicate, true);
+  assert.ok((await crm("state")).reads.some((x) => x.teacher === "anna"));
+  assert.equal(
+    (await app("state")).messages.filter((m) => m.text === msg.text).length,
+    1,
+  );
+  let admin = session("crm");
+  await admin("login", { email: "admin@example.test", password: pass });
+  assert.equal((await admin("state")).reads.length, 0);
   await app("logout");
   await app("state", {}, 401);
+  await stop();
+  const { PGlite } = await import("@electric-sql/pglite");
+  let disk = new PGlite(env.DATA);
+  await disk.query("UPDATE sessions SET expires=0");
+  await disk.close();
+  await start();
+  await crm("state", {}, 401);
   await stop();
   const reset = spawnSync(
     process.execPath,

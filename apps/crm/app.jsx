@@ -419,6 +419,7 @@ function App() {
       >
         <button className="plain grow" onClick={() => jump(x)}>
           <i className={x.key ? "hot" : ""} />
+          {x.wake ? "До " + x.wake + " · " : ""}
           {x.title}
         </button>
         <button
@@ -586,9 +587,9 @@ function App() {
   function content() {
     switch (page) {
       case "Главное": {
-        const todo = s.tasks.filter(
-            (x) => !["Готово", "Отложено"].includes(x.stage),
-          ),
+        const todo = s.tasks
+            .filter((x) => !["Готово", "Отложено"].includes(x.stage))
+            .sort((a, b) => (b.priority || 0) - (a.priority || 0)),
           list = lessons.filter(
             (x) => x.date === today && !x.cancelled && x.kind !== "event",
           );
@@ -1173,6 +1174,13 @@ function App() {
             <>
               <p>{x.title}</p>
               {sel("stage", "Статус", options(columns))}
+              {field(
+                "wake",
+                "Если отложено, вернуть в работу",
+                "date",
+                x.wake || days(today, 1),
+                true,
+              )}
               {senior &&
                 sel(
                   "assignee",

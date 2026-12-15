@@ -1,1 +1,5 @@
-Baseline bb93feb. Далее API, UI, native и приёмка.
+# RC1
+
+Основной код GitHub dc8e44a4f0915db5c15d8916d2212b4ebd58f018. Проверяемое дерево 1c705430869a522730909158473ff9a10ed3c2ea. После него добавлена документация. npm ci, build, seed, reset, 12 тестов Node, 3 браузера, проверка PostgreSQL и упаковка Mac/Android выполнены. Подробности в docs/QA_REPORT.md.
+
+Продолжение на Mac после npm ci и npm run build — bash apps/ios/build.sh, затем smoke на Mac, симуляторе и телефонах согласно docs/DEPLOYMENT.md. До финального релиза закрыть QA-матрицу, вопросы подписей и прав, резервирование приватной истории и эксплуатационные ограничения. Не удалять legacy.

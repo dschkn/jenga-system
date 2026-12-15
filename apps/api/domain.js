@@ -231,6 +231,7 @@ function task(s, key, title, source, open = true) {
     s.tasks.unshift({
       id: uid(),
       key,
+      priority: /^(miss|shift|conflict|package):/.test(key) ? 4 : 1,
       title,
       source,
       stage: "Неразобранное",
@@ -241,6 +242,11 @@ function task(s, key, title, source, open = true) {
 export function reconcile(s, now = Date.now(), rules = {}) {
   const d = today(s.tz, now),
     work = new Date(d).getUTCDay() % 6 !== 0;
+  for (const t of s.tasks)
+    if (t.stage === "Отложено" && t.wake && t.wake <= d) {
+      t.stage = t.assignee ? "В работе" : "Неразобранное";
+      delete t.wake;
+    }
   for (const l of s.lessons.filter(active)) {
     let name = one(s.users, l.teacher).name;
     task(
@@ -261,7 +267,7 @@ export function reconcile(s, now = Date.now(), rules = {}) {
       l.id,
       l.held === false,
     );
-    if (l.date < d && work)
+    if (l.date < d && (work || closed(s, l)))
       task(
         s,
         "shift:" + l.teacher + l.date,
@@ -301,6 +307,20 @@ export function reconcile(s, now = Date.now(), rules = {}) {
             x.stage,
           ),
       );
+      const pending = s.tasks.find((t) => t.key === key && !t.resolved);
+      if (pending) {
+        const level = delta < 0 || step <= 1 ? 3 : step <= 3 ? 2 : 1;
+        pending.threshold = step;
+        if (
+          !pending.lastEscalation ||
+          (level > pending.priority &&
+            now - pending.lastEscalation >=
+              (rules.cooldownHours ?? 0) * 3600000)
+        ) {
+          pending.priority = level;
+          pending.lastEscalation = now;
+        }
+      }
     }
   }
   for (const p of s.packages)
@@ -693,6 +713,12 @@ export function apply(s, u, a, features, now = Date.now()) {
       if (a.assignee) valid(one(s.users, a.assignee).role !== "teacher");
       t.assignee = a.assignee;
     }
+    if (a.stage === "Отложено") {
+      const wake = a.wake || plus(d, 1);
+      stamp(wake, "12:00", s.tz);
+      valid(wake > d, "Выберите будущую дату");
+      t.wake = wake;
+    } else delete t.wake;
     t.stage = a.stage;
     s.tasks = s.tasks.filter((x) => x !== t);
     s.tasks.splice(

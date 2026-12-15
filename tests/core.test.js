@@ -232,3 +232,76 @@ test("Q09 explicit group package debits per attending participant", () => {
   assert.equal(s.ledger.length, 6);
   assert.equal(s.ledger.at(-1).student, "s1");
 });
+test("Q11 same group blocks overlap despite changed roster, room and teacher", () => {
+  const { s, run } = setup();
+  run("admin", { ...lesson, kind: "group", group: "g" });
+  s.groups[0].people = ["s0"];
+  assert.throws(
+    () =>
+      run("admin", {
+        ...lesson,
+        kind: "group",
+        group: "g",
+        teacher: "leo",
+        room: "B",
+      }),
+    /Пересечение/,
+  );
+});
+test("Q15 escalating reminders, cooldown, snooze, overdue, low balance and catch-up", () => {
+  const { s, run } = setup();
+  s.groups[0].date = plus(day, 14);
+  s.students[1].date = plus(day, -15);
+  s.payments.push({
+    id: "pay",
+    date: plus(day, 1),
+    amount: 200,
+    student: "s0",
+    stage: "Ожидается",
+  });
+  s.packages[0].units = 7;
+  reconcile(s, time);
+  const task = (k) => s.tasks.find((t) => t.key.startsWith(k) && !t.resolved);
+  for (let k of [
+    "payments",
+    "students",
+    "contracts",
+    "low:",
+    "leads",
+    "groups",
+  ])
+    assert.ok(task(k));
+  const id = task("groups").id;
+  run("senior", {
+    op: "move",
+    id,
+    assignee: "admin",
+    stage: "Отложено",
+    wake: plus(day, 2),
+  });
+  reconcile(s, time + 86400000);
+  assert.equal(task("groups").stage, "Отложено");
+  reconcile(s, time + 2 * 86400000);
+  assert.equal(task("groups").stage, "В работе");
+  assert.match(task("payments").title, /просрочено/);
+  for (const n of [7, 3, 1]) {
+    reconcile(s, time + (14 - n) * 86400000);
+    assert.equal(task("groups").threshold, n);
+    assert.equal(task("groups").id, id);
+  }
+  assert.equal(task("groups").priority, 3);
+  run(
+    "admin",
+    { op: "payment", id: "pay", reason: "Подтверждено" },
+    time + 13 * 86400000,
+  );
+  assert.ok(!task("payments"));
+  run("senior", { op: "move", id, stage: "Готово" }, time + 13 * 86400000);
+  reconcile(s, time + 18 * 86400000);
+  assert.equal(task("groups").stage, "Готово");
+  const copy = setup().s;
+  copy.groups[0].date = plus(day, 4);
+  reconcile(copy, time);
+  reconcile(copy, time + 86400000, { cooldownHours: 48 });
+  assert.equal(copy.tasks.find((t) => t.key.startsWith("groups")).priority, 1);
+});
