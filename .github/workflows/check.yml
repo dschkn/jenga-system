@@ -1,0 +1,72 @@
+name: Release checks
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.24.0
+      - run: npm ci && npm run lint && npm run typecheck && npm test && npm run build
+      - run: |
+          export PATH="$(pg_config --bindir):$PATH"
+          bash tests/postgres.sh
+      - run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - run: bash tests/run-ui.sh
+      - run: SUITE=flows bash tests/run-ui.sh
+      - run: SUITE=board bash tests/run-ui.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: |
+            dist
+            artifacts
+  android:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || (github.head_ref == 'release/1.0-rc' && github.event.pull_request.head.repo.full_name == github.repository)
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.24.0
+      - run: npm ci && npm run build
+      - run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          bash apps/android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teacher-android
+          path: artifacts/*.apk
+  apple:
+    runs-on: macos-latest
+    if: github.event_name == 'workflow_dispatch' || (github.head_ref == 'release/1.0-rc' && github.event.pull_request.head.repo.full_name == github.repository)
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.24.0
+      - run: npm ci && npm run build
+      - run: |
+          python3 -m venv .venv
+          .venv/bin/pip install pillow
+          .venv/bin/python apps/desktop/build.py arm64
+          .venv/bin/python apps/desktop/build.py x64
+          bash apps/ios/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apple
+          path: artifacts/*.zip
+      - run: bash tests/apple.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simulator-screen
+          path: artifacts/ios.png
