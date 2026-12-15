@@ -9,7 +9,6 @@ CRM и кабинет преподавателя для демонстрации
 ```bash
 git clone https://github.com/dschkn/jenga-system.git
 cd jenga-system
-git switch release/1.0-rc
 npm ci
 npm run build
 npm run seed

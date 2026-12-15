@@ -1,0 +1,37 @@
+name: Publish verified RC1 artifacts
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/rc.yml]
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.repository == 'dschkn/jenga-system' && github.event.before == '55cfd9dc137a1d94d7b757b7fd752734ec560f50'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Match the merge to the verified PR and attach only its native archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA" --jq '.parents[1].sha')
+          test -n "$head"
+          tree=$(gh api "repos/$GH_REPO/commits/$head" --jq '.commit.tree.sha')
+          test "$tree" = "$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA" --jq '.commit.tree.sha')"
+          run=49603147611
+          test "$(gh api "repos/$GH_REPO/actions/runs/$run" --jq .conclusion)" = success
+          test "$(gh api "repos/$GH_REPO/actions/runs/$run" --jq .head_sha)" = aaf1184aeb21af58afefcaadda3e4d8a446eaefb
+          gh api "repos/$GH_REPO/compare/aaf1184aeb21af58afefcaadda3e4d8a446eaefb...$GITHUB_SHA" --jq '.files[].filename' > changed.txt
+          if grep -Ev '^(docs/.*|CHECKPOINT.md|README.md|.github/workflows/rc.yml)$' changed.txt; then exit 1;fi
+          gh run download "$run" -n apple -D native
+          gh run download "$run" -n teacher-android -D native
+          gh run download "$run" -n simulator-screen -D native
+          cd native
+          files=(ios.png Jenga-1.0-rc-Mac-arm64.zip Jenga-1.0-rc-Mac-x64.zip Teacher-simulator.zip Jenga-Teacher-1.0-rc-debug.apk)
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          gh release create v1.0.0-rc.1 --target "$GITHUB_SHA" --prerelease --title "Jenga System 1.0 · RC1" --notes "Демо на синтетических данных. Для клиентов нужен работающий сервер по README. Mac ad-hoc без нотариализации, Android с тестовой подписью, iOS только для Simulator. Проверки и ограничения в docs/QA_REPORT.md. Сборка GitHub Actions $run." "${files[@]}" SHA256SUMS.txt
