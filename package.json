@@ -1,0 +1,32 @@
+{
+  "name": "jenga-system",
+  "version": "1.0.0-rc.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "demo": "node apps/api/server.js",
+    "start": "node apps/api/server.js",
+    "dev": "npm run build && npm start",
+    "build": "node build.js",
+    "test": "node --test tests/*.test.js",
+    "reset": "node apps/api/server.js --reset",
+    "lint": "node --check apps/api/domain.js && node --check apps/api/server.js",
+    "typecheck": "tsc --noEmit --skipLibCheck --target es2022 packages/groupSchedule.ts",
+    "seed": "node apps/api/server.js --seed"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.3.14",
+    "lucide-react": "0.468.0",
+    "pg": "8.16.3",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "prettier": "3.6.2",
+    "typescript": "5.9.3"
+  }
+}
