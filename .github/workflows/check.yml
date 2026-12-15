@@ -19,9 +19,9 @@ jobs:
       - run: |
           pip install playwright
           python -m playwright install --with-deps chromium
-          bash tests/run-ui.sh
-          SUITE=flows bash tests/run-ui.sh
-          SUITE=board bash tests/run-ui.sh
+      - run: bash tests/run-ui.sh
+      - run: SUITE=flows bash tests/run-ui.sh
+      - run: SUITE=board bash tests/run-ui.sh
       - uses: actions/upload-artifact@v4
         with:
           name: web
@@ -30,7 +30,8 @@ jobs:
             artifacts
   android:
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.head_ref == 'release/1.0-rc' && github.event.pull_request.head.repo.full_name == github.repository)
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,7 +47,8 @@ jobs:
           path: artifacts/*.apk
   apple:
     runs-on: macos-latest
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.head_ref == 'release/1.0-rc' && github.event.pull_request.head.repo.full_name == github.repository)
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -63,3 +65,8 @@ jobs:
         with:
           name: apple
           path: artifacts/*.zip
+      - run: bash tests/apple.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simulator-screen
+          path: artifacts/ios.png
