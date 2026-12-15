@@ -33,3 +33,5 @@ rm "$jar"
 | adminShift | user, date, time, end |
 
 Точные примеры в tests/api.test.js и tests/core.test.js. Внешних вызовов рассылки нет.
+
+Для move допустима wake (будущая локальная дата возврата из «Отложено», по умолчанию завтра). RULES.cooldownHours ограничивает частоту эскалации одной задачи.
