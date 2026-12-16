@@ -374,10 +374,12 @@ const server = http.createServer(async (req, res) => {
     });
   }
 });
-server.listen(port, env.HOST || "127.0.0.1", () =>
-  console.log("Jenga", live ? "live" : "demo", port),
-);
-for (let signal of ["SIGINT", "SIGTERM"])
+server.listen(port, env.HOST || "127.0.0.1", () => {
+  const actual = server.address().port;
+  console.log("Jenga", live ? "live" : "demo", actual);
+  process.send?.({ ready: actual });
+});
+for (let signal of ["SIGINT", "SIGTERM", "disconnect"])
   process.on(signal, () =>
     server.close(async () => {
       await (live ? db.end() : db.close());

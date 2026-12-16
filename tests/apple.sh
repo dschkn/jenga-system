@@ -1,6 +1,6 @@
 set -eu
 for arch in arm64 x64; do
-  ditto -x -k "artifacts/Jenga-1.0-rc-Mac-$arch.zip" "$RUNNER_TEMP/$arch"
+  ditto -x -k "artifacts/Jenga-1.0-rc1-Standalone-$arch.zip" "$RUNNER_TEMP/$arch"
   codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/$arch/Jenga.app"
 done
 node apps/api/server.js &
