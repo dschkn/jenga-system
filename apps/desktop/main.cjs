@@ -284,7 +284,8 @@ async function start() {
           JSON.stringify(title) +
           ")",
       );
-      await new Promise((r) => setTimeout(r, 500));
+      await win.webContents.executeJavaScript("document.fonts.ready.then(() => true)");
+      await new Promise((r) => setTimeout(r, 1400));
       require("node:fs").writeFileSync(
         "mac-" + route + ".png",
         (await win.webContents.capturePage()).toPNG(),

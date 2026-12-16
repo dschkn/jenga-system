@@ -20,7 +20,7 @@ jobs:
           .venv/bin/pip install pillow
           for arch in arm64 x64; do
             .venv/bin/python apps/desktop/build.py "$arch"
-            ditto -x -k "artifacts/Jenga-1.1-Web-Mac-$arch.zip" "$RUNNER_TEMP/$arch"
+            ditto -x -k "artifacts/Jenga-1.1.1-Web-Mac-$arch.zip" "$RUNNER_TEMP/$arch"
             codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/$arch/Jenga.app"
           done
       - name: Start without external Node or server, sign in to CRM and Teacher

@@ -1461,8 +1461,8 @@ export default function TeacherSchedule() {
       </div>
 
       {/* Navigation + Filters */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1">
             <Button variant="outline" size="sm" className="h-7 w-7 p-0" onClick={handlePrevious}>
               <ChevronLeft className="h-3.5 w-3.5" />
@@ -1477,7 +1477,7 @@ export default function TeacherSchedule() {
           <h2 className="text-sm font-semibold text-foreground">{rangeText}</h2>
         </div>
 
-        <div className="flex items-center gap-1 border rounded-md overflow-hidden">
+        <div className="flex shrink-0 items-center gap-1 border rounded-md overflow-hidden">
           <button
             className={`px-2.5 py-1 text-[11px] font-medium ${viewMode === 'week' ? 'bg-blue-600 text-white' : 'bg-white text-muted-foreground hover:bg-muted'}`}
             onClick={() => setViewMode('week')}
@@ -1492,7 +1492,7 @@ export default function TeacherSchedule() {
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Select value={filterLanguage} onValueChange={setFilterLanguage}>
             <SelectTrigger className="w-[110px] h-7 text-xs">
               <SelectValue placeholder="Все языки" />

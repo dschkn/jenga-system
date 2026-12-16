@@ -972,7 +972,7 @@ export default function Groups() {
         </div>
         <TabsContent value={statusTab} className="mt-3 min-h-0 flex-1">
           <div className="flex h-full gap-4">
-            <Card className="w-80 shrink-0 overflow-hidden">
+            <Card className="w-56 xl:w-80 shrink-0 overflow-hidden">
               <ScrollArea className="h-full">
                 <div className="space-y-1 p-2">
                   {visibleGroups.map((group) => (
@@ -1095,7 +1095,7 @@ export default function Groups() {
                         </DropdownMenu>
                       </div>
                     </div>
-                    <div className="grid gap-5 pb-4 lg:grid-cols-2">
+                    <div className="grid gap-5 pb-4 xl:grid-cols-2">
                       <dl className="grid grid-cols-[130px_minmax(0,1fr)] content-start gap-x-5 gap-y-2 text-sm">
                         {[
                           ["Номер группы", selected.code],

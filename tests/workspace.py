@@ -47,5 +47,9 @@ with sync_playwright() as pw:
   for page in ['groups','teacher-schedule','tasks']:
    go(page)
    p.wait_for_timeout(420)
+   if page=='teacher-schedule':
+    for label in ('Неделя','День'):
+     assert p.get_by_role('button',name=label,exact=True).evaluate('(b)=>b.parentElement.clientWidth >= b.parentElement.scrollWidth')
+   if width==1024:p.screenshot(path='artifacts/narrow-'+page+'.png')
    assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'), (page,width)
  assert not errors,errors
