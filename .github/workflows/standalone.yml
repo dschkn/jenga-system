@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -40,4 +40,25 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: mac-screens
+          path: mac-*.png
+  electron:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.24.0
+      - run: npm ci && npm run build
+      - run: |
+          curl -fsSL --retry 2 https://github.com/electron/electron/releases/download/v39.2.7/electron-v39.2.7-linux-x64.zip -o runner.zip
+          echo "2f5285ef563dca154aa247696dddef545d3d895dd9b227ed423ea0d43737c22c  runner.zip" | sha256sum -c
+          unzip -q runner.zip -d runner
+          ln -s "$PWD" runner/resources/demo
+          JENGA_MAC_SMOKE=1 xvfb-run -a runner/electron --no-sandbox --disable-gpu "$PWD/apps/desktop/main.cjs" 2>&1 | tee smoke.log
+          grep "WEB PASS tasks" smoke.log
+          grep "LOGIN PASS anna" smoke.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: electron-screens
           path: mac-*.png

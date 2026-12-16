@@ -672,6 +672,14 @@ export default function Tasks() {
                 <div className="grid grid-cols-[120px_1fr] items-center gap-3"><Label className="flex items-center gap-1.5 text-sm text-muted-foreground"><Flame className="h-4 w-4" />Приоритет</Label><Select value={selectedTask.priority} onValueChange={(value) => updateTask(selectedTask.id, { priority: value as DemoTaskPriority })}><SelectTrigger className="h-9 border-0 bg-transparent shadow-none"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(priorityConfig).map(([value, config]) => <SelectItem key={value} value={value}>{config.label}</SelectItem>)}</SelectContent></Select></div>
               </div>
 
+              {Boolean(selectedTask.relatedStudentIds?.length) && <div className="flex flex-wrap items-center gap-2">
+                <Label className="text-muted-foreground">Связанные студенты</Label>
+                {selectedTask.relatedStudentIds?.map(id => {
+                  const student = importedStudents.find(item => item.id === id);
+                  return student && <a key={id} href="/students" className="text-sm underline underline-offset-4"
+                    onClick={() => localStorage.setItem('jenga-demo-v02-open_student_id', id)}>{student.name}</a>;
+                })}
+              </div>}
               <Textarea className="min-h-28 bg-white/80" value={selectedTask.description} onChange={(event) => updateTask(selectedTask.id, { description: event.target.value })} placeholder="Нажмите, чтобы добавить описание…" />
               {selectedTask.tags.length > 0 && <div><p className="mb-2 flex items-center gap-1.5 text-sm font-medium"><Tag className="h-4 w-4" />Ярлыки</p><div className="flex flex-wrap gap-1.5">{selectedTask.tags.map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>)}</div></div>}
 

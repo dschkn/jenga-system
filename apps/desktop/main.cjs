@@ -167,7 +167,7 @@ async function start() {
     sandbox: true,
     webSecurity: true,
     devTools: false,
-    session: storage,
+    partition: remote ? "jenga" : "persist:jenga-web",
   };
   function secure(c) {
     c.setWindowOpenHandler(({ url }) => {

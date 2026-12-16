@@ -19,6 +19,8 @@ jobs:
       - run: |
           pip install playwright
           python -m playwright install --with-deps chromium
+      - run: SUITE=parity bash tests/run-ui.sh
+      - run: SUITE=workspace bash tests/run-ui.sh
       - run: bash tests/run-ui.sh
       - run: SUITE=flows bash tests/run-ui.sh
       - run: SUITE=board bash tests/run-ui.sh
