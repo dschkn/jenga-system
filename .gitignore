@@ -6,3 +6,5 @@ artifacts/
 *.key
 *.jks
 public/
+*.tsbuildinfo
+!web/apps/crm/src/data/

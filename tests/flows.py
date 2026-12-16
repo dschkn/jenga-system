@@ -4,7 +4,7 @@ with sync_playwright() as w:
  b=w.chromium.launch(executable_path=os.environ.get('CHROME'),args=['--disable-gpu'])
  def tab(path,user,password):
   p=b.new_page(viewport=dict(width=1280,height=800) if not path else dict(width=360,height=800));p.set_default_timeout(7000)
-  p.goto('http://127.0.0.1:3300/'+path)
+  p.goto('http://127.0.0.1:3300/'+(path or 'server'))
   p.fill('[name=email]',user+'@example.test');p.fill('[name=password]',password);p.click('form button')
   return p
  def click(p,n):p.get_by_role('button',name=n,exact=True).first.click()

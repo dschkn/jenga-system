@@ -11,7 +11,7 @@ with sync_playwright() as w:
   p.on('pageerror',lambda e: errors.append(str(e)))
   p.on('console',lambda e: print(e.text[:140]) if e.type=='error' else None)
   p.set_default_timeout(6500)
-  p.goto(url+('/teacher' if user=='anna' else ''))
+  p.goto(url+('/teacher' if user=='anna' else '/server'))
   p.fill('[name=email]',user+'@example.test');p.fill('[name=password]','Jenga-demo-10');p.click('form button')
   p.wait_for_selector('header')
   return p

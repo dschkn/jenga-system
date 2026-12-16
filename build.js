@@ -1,6 +1,19 @@
 import { build } from "esbuild";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+const web = "web/apps/crm";
+if (!fs.existsSync(web + "/node_modules/pngjs"))
+  execFileSync("npm", ["ci"], { cwd: web, stdio: "inherit" });
+const { brandIcon } = await import("./web/apps/crm/brand.mjs");
+execFileSync("npm", ["run", "build"], { cwd: web, stdio: "inherit" });
+fs.rmSync("dist", { recursive: true, force: true });
+fs.cpSync(web + "/dist", "dist", { recursive: true });
+fs.copyFileSync(web + "/manifest.webmanifest", "dist/manifest.webmanifest");
+fs.copyFileSync(
+  web + "/node_modules/@fontsource-variable/open-sans/LICENSE",
+  "dist/OpenSans-LICENSE.txt",
+);
 fs.mkdirSync("dist", { recursive: true });
 for (const [file, expected] of Object.entries({
   "jenga-icon.png":
@@ -21,9 +34,12 @@ for (const [file, expected] of Object.entries({
       );
   if (createHash("sha256").update(bytes).digest("hex") !== expected)
     throw Error("Asset checksum: " + file);
-  fs.writeFileSync("dist/" + file, bytes);
+  if (file === "jenga-icon.png") {
+    fs.writeFileSync("dist/" + file, brandIcon(bytes, 1024, 0));
+    fs.writeFileSync("dist/dock.png", brandIcon(bytes, 1024, 96));
+  } else fs.writeFileSync("dist/" + file, bytes);
 }
-fs.copyFileSync("apps/crm/index.html", "dist/index.html");
+fs.copyFileSync("apps/crm/index.html", "dist/server.html");
 await build({
   entryPoints: ["apps/crm/app.jsx"],
   outfile: "dist/app.js",

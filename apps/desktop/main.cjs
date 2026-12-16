@@ -1,4 +1,23 @@
-const { app, BrowserWindow, dialog, Menu } = require("electron");
+const {
+  app,
+  BrowserWindow,
+  dialog,
+  Menu,
+  session,
+  net,
+  protocol,
+} = require("electron");
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: "jenga",
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+    },
+  },
+]);
 const { spawn } = require("node:child_process");
 const path = require("node:path");
 app.setName("Jenga");
@@ -115,39 +134,78 @@ async function start() {
   )
     throw Error("Проверьте адрес сервера школы.");
   if (stopping) return;
+  // Keep the storage origin stable across random loopback ports. No file: access.
+  const crm = remote ? endpoint.origin : "jenga://crm";
+  const storage = session.fromPartition(remote ? "jenga" : "persist:jenga-web");
+  const isWeb = (url) => !remote && url.startsWith("jenga://crm/");
+  const allowed = (url) =>
+    isWeb(url) || new URL(url).origin === endpoint.origin;
+  if (!remote)
+    storage.protocol.handle("jenga", async (request) => {
+      if (!isWeb(request.url) || request.method !== "GET")
+        return new Response(null, { status: 403 });
+      const u = new URL(request.url);
+      const response = await net.fetch(
+        endpoint.origin + u.pathname + u.search,
+        { redirect: "error", credentials: "omit" },
+      );
+      return new Response(response.body, {
+        status: response.status,
+        headers: response.headers,
+      });
+    });
+  storage.setPermissionRequestHandler((wc, p, cb) => cb(false));
+  storage.setPermissionCheckHandler(() => false);
+  storage.webRequest.onBeforeRequest((d, cb) =>
+    cb({
+      cancel: !allowed(d.url) && !/^(data:|blob:|about:blank$)/.test(d.url),
+    }),
+  );
+  const prefs = {
+    nodeIntegration: false,
+    contextIsolation: true,
+    sandbox: true,
+    webSecurity: true,
+    devTools: false,
+    session: storage,
+  };
+  function secure(c) {
+    c.setWindowOpenHandler(({ url }) => {
+      if (url === "about:blank" || allowed(url))
+        return {
+          action: "allow",
+          overrideBrowserWindowOptions: { webPreferences: prefs },
+        };
+      return { action: "deny" };
+    });
+    for (const event of ["will-navigate", "will-redirect"])
+      c.on(event, (e, url) => {
+        if (!remote && url === crm + "/teacher") {
+          e.preventDefault();
+          load(windowFor("/teacher"), "/teacher").catch(fail);
+        } else if (!allowed(url)) e.preventDefault();
+      });
+    c.on("did-create-window", (child) => secure(child.webContents));
+  }
   function windowFor(route) {
     const w = new BrowserWindow({
       title: "Jenga",
-      width: route === "/" ? 1360 : 460,
-      height: 860,
-      minWidth: 340,
-      minHeight: 500,
+      width: route === "/teacher" ? 460 : 1440,
+      height: 900,
+      minWidth: route === "/teacher" ? 340 : 960,
+      minHeight: 560,
       backgroundColor: "#30323A",
-      webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        sandbox: true,
-        webSecurity: true,
-        devTools: false,
-        partition: "jenga",
-      },
+      webPreferences: prefs,
     });
-    const c = w.webContents;
-    c.session.setPermissionRequestHandler((wc, p, cb) => cb(false));
-    c.session.setPermissionCheckHandler(() => false);
-    c.setWindowOpenHandler(() => ({ action: "deny" }));
-    for (let event of ["will-navigate", "will-redirect"])
-      c.on(event, (e, url) => {
-        if (new URL(url).origin !== endpoint.origin) e.preventDefault();
-      });
-    c.session.webRequest.onBeforeRequest((d, cb) =>
-      cb({ cancel: new URL(d.url).origin !== endpoint.origin }),
-    );
+    secure(w.webContents);
     return w;
   }
   async function load(w, route) {
     try {
-      await w.loadURL(endpoint.origin + route);
+      await w.loadURL(
+        (route === "/teacher" || route === "/server" ? endpoint.origin : crm) +
+          route,
+      );
     } catch (e) {
       if (w.isDestroyed() || stopping) return;
       if (test) throw e;
@@ -171,8 +229,13 @@ async function start() {
           {
             label: "Открыть CRM",
             click: () => {
-              win = windowFor("/");
-              load(win, "/").catch(fail);
+              if (!win.isDestroyed()) {
+                win.show();
+                win.focus();
+              } else {
+                win = windowFor("/");
+                load(win, "/").catch(fail);
+              }
             },
           },
           {
@@ -180,6 +243,15 @@ async function start() {
             accelerator: "CmdOrCtrl+Shift+T",
             click: () => load(windowFor("/teacher"), "/teacher").catch(fail),
           },
+          ...(!remote
+            ? [
+                {
+                  label: "База RC1 · отдельное окно",
+                  click: () =>
+                    load(windowFor("/server"), "/server").catch(fail),
+                },
+              ]
+            : []),
           { role: "quit" },
         ],
       },
@@ -189,8 +261,42 @@ async function start() {
   );
   await load(win, "/");
   if (test) {
+    const probe = async (expr) =>
+      win.webContents.executeJavaScript(`(async()=>{
+      for(let i=0;i<120;i++){if(${expr})return true; await new Promise(r=>setTimeout(r,100))}
+      throw Error("Web screen failed: "+location.pathname+" "+document.body.innerText.slice(0,100))
+    })()`);
+    await probe('document.querySelector("button[type=submit]")');
+    await win.webContents.executeJavaScript(
+      'Array.from(document.querySelectorAll("button")).find(b=>b.textContent.includes("Открыть локальное демо")).click()',
+    );
+    for (const [route, title] of [
+      ["groups", "Редактирование группы"],
+      ["teacher-schedule", "Создать занятие"],
+      ["tasks", "Новая задача"],
+    ]) {
+      await probe('document.querySelector("nav a[href=\\"/' + route + '\\"]")');
+      await win.webContents.executeJavaScript(
+        'document.querySelector("nav a[href=\\"/' + route + '\\"]").click()',
+      );
+      await probe(
+        'document.querySelector("main")?.innerText.includes(' +
+          JSON.stringify(title) +
+          ")",
+      );
+      await new Promise((r) => setTimeout(r, 500));
+      require("node:fs").writeFileSync(
+        "mac-" + route + ".png",
+        (await win.webContents.capturePage()).toPNG(),
+      );
+      console.log("WEB PASS " + route);
+    }
+    await load(win, "/tasks");
+    await probe(
+      'document.querySelector("main")?.innerText.includes("Новая задача")',
+    );
     for (const [route, user] of [
-      ["/", "owner"],
+      ["/server", "owner"],
       ["/teacher", "anna"],
     ]) {
       const w = route === "/" ? win : windowFor(route);

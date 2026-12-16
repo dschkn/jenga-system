@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as w:
  b=w.chromium.launch(executable_path=os.environ.get('CHROME'),args=['--disable-gpu'])
  p=b.new_page(viewport={'width':1440,'height':900})
- p.goto('http://127.0.0.1:3300')
+ p.goto('http://127.0.0.1:3300/server')
  p.fill('[name=email]','owner@example.test');p.fill('[name=password]','Jenga-demo-10');p.click('form button')
  p.wait_for_selector('header')
  p.get_by_role('button',name='Задачи',exact=True).click()

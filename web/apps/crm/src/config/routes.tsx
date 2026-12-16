@@ -1,0 +1,31 @@
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
+
+type RouteComponent = LazyExoticComponent<ComponentType>;
+
+export interface ProtectedRoute {
+  path: string;
+  component: RouteComponent;
+}
+
+export const protectedRoutes: ProtectedRoute[] = [
+  { path: '/chats', component: lazy(() => import('../features/communications/Chats')) },
+  { path: '/activity', component: lazy(() => import('../features/communications/Events')) },
+  { path: '/inbox', component: lazy(() => import('../features/communications/Inbox')) },
+  { path: '/calls', component: lazy(() => import('../features/communications/Calls')) },
+  { path: '/publish', component: lazy(() => import('../features/communications/Publish')) },
+  { path: '/', component: lazy(() => import('../pages/Dashboard')) },
+  { path: '/applications', component: lazy(() => import('../pages/Applications')) },
+  { path: '/students', component: lazy(() => import('../pages/Students')) },
+  { path: '/groups', component: lazy(() => import('../pages/Groups')) },
+  { path: '/tasks', component: lazy(() => import('../pages/Tasks')) },
+  { path: '/teachers', component: lazy(() => import('../pages/Teachers')) },
+  { path: '/teacher-schedule', component: lazy(() => import('../pages/TeacherSchedule')) },
+  { path: '/admin-schedule', component: lazy(() => import('../pages/AdminSchedule')) },
+  { path: '/administrators', component: lazy(() => import('../pages/Administrators')) },
+  { path: '/clubs', component: lazy(() => import('../pages/Clubs')) },
+  { path: '/contracts', component: lazy(() => import('../pages/Contracts')) },
+  { path: '/dictionaries', component: lazy(() => import('../pages/Dictionaries')) },
+  { path: '/events', component: lazy(() => import('../pages/Events')) },
+  { path: '/settings', component: lazy(() => import('../pages/Settings')) },
+  { path: '/permissions', component: lazy(() => import('../pages/Permissions')) },
+];

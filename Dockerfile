@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY build.js ./
+COPY web web
 COPY apps apps
 COPY packages packages
 RUN npm run build && npm prune --omit=dev

@@ -301,7 +301,7 @@ function App() {
           )}
           {error}
           {!s?.temporary && (
-            <a href={teacher ? "/" : "/teacher"}>
+            <a href={teacher ? "/server" : "/teacher"}>
               {teacher ? "CRM" : "Кабинет преподавателя"} <ArrowUpRight />
             </a>
           )}

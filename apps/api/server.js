@@ -312,24 +312,46 @@ const server = http.createServer(async (req, res) => {
       return send(200, { ok: true });
     }
     if (req.url !== "/api") {
-      let path = ["/", "/teacher"].includes(req.url) ? "/index.html" : req.url;
-      check(
-        /^\/(index.html|app.js|app.css|jenga-icon.png|tasks-nordic-forest.jpg)$/.test(
+      const pathname = req.url.split("?")[0];
+      const legacy =
+        ["/teacher", "/server"].includes(pathname) ||
+        (live && pathname === "/");
+      const route = /^\/(?:[a-z-]+|index\.html)?$/.test(pathname);
+      const path = legacy
+        ? "/server.html"
+        : route && !live
+          ? "/index.html"
+          : pathname;
+      const types = {
+        html: "text/html",
+        js: "text/javascript",
+        css: "text/css",
+        png: "image/png",
+        jpg: "image/jpeg",
+        woff2: "font/woff2",
+        webmanifest: "application/manifest+json",
+      };
+      const ext = path.split(".").at(-1);
+      const shared =
+        /^\/(app\.(js|css)|jenga-icon\.png|tasks-nordic-forest\.jpg)$/.test(
           path,
-        ),
+        );
+      const webAsset =
+        /^\/(assets\/[a-zA-Z0-9_-]+\.(js|css|woff2)|manifest\.webmanifest)$/.test(
+          path,
+        );
+      check(
+        (legacy || shared || (!live && (route || webAsset))) &&
+          fs.existsSync("dist" + path),
         "Нет страницы",
         404,
       );
-      res.setHeader(
-        "Content-Type",
-        {
-          html: "text/html",
-          js: "text/javascript",
-          css: "text/css",
-          png: "image/png",
-          jpg: "image/jpeg",
-        }[path.split(".")[1]],
-      );
+      if (!legacy && !live)
+        res.setHeader(
+          "Content-Security-Policy",
+          "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
+        );
+      res.setHeader("Content-Type", types[ext]);
       return res.end(fs.readFileSync("dist" + path));
     }
     check(
